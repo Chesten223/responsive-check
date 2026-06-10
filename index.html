@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Responsive Design Checker</title>
+<meta name="description" content="Preview any URL or HTML at multiple device sizes side-by-side. Test responsive layouts with preset and custom widths.">
+<meta property="og:title" content="Responsive Design Checker">
+<meta property="og:description" content="Preview any URL or HTML at multiple device sizes side-by-side. Test responsive layouts with preset and custom widths.">
+<meta property="og:type" content="website">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a0a;color:#e5e7eb;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;min-height:100vh}
+.card{background:#111827;border:1px solid #1f2937;border-radius:8px;padding:16px}
+input[type=text],textarea{background:#1f2937;border:1px solid #1f2937;border-radius:6px;color:#e5e7eb;padding:8px 12px;width:100%;outline:none;font-size:14px}
+input[type=text]:focus,textarea:focus{border-color:#22c55e}
+textarea{resize:vertical;min-height:60px;font-family:monospace;font-size:13px}
+button{background:#22c55e;color:#0a0a0a;border:none;border-radius:6px;padding:8px 16px;font-weight:600;cursor:pointer;font-size:13px;transition:opacity .15s}
+button:hover{opacity:.85}
+button:disabled{opacity:.4;cursor:not-allowed}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn-outline{background:transparent;color:#22c55e;border:1px solid #22c55e}
+.btn-outline:hover{background:#22c55e;color:#0a0a0a}
+.label{font-size:12px;color:#9ca3af;margin-bottom:6px;display:block;font-weight:500}
+.flex{display:flex;gap:12px;align-items:center}
+.flex-wrap{flex-wrap:wrap}
+.gap-16{gap:16px}
+.mb-8{margin-bottom:8px}
+.mb-12{margin-bottom:12px}
+.mb-16{margin-bottom:16px}
+.mt-12{margin-top:12px}
+.preset{padding:5px 12px;border-radius:20px;font-size:12px;font-weight:500;border:1px solid #1f2937;background:transparent;color:#9ca3af;cursor:pointer;transition:all .15s;white-space:nowrap}
+.preset:hover,.preset.active{border-color:#22c55e;color:#22c55e;background:rgba(34,197,94,.08)}
+.slider-row{display:flex;align-items:center;gap:12px;width:100%}
+.slider-row input[type=range]{flex:1;-webkit-appearance:none;height:6px;border-radius:3px;background:#1f2937;outline:none}
+.slider-row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#22c55e;cursor:pointer}
+.slider-val{font-size:13px;color:#22c55e;font-weight:600;min-width:50px;text-align:right}
+.compare-grid{display:flex;gap:16px;margin-top:16px;flex-wrap:wrap}
+.device-frame{background:#111827;border:1px solid #1f2937;border-radius:8px;overflow:hidden;flex-shrink:0}
+.device-header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid #1f2937;font-size:12px}
+.device-header .title{color:#9ca3af;font-weight:500}
+.device-header .dims{color:#22c55e;font-weight:600}
+.device-viewport{overflow:auto;background:#fff;position:relative}
+.device-viewport iframe{border:none;display:block;width:100%;height:100%}
+.device-viewport .placeholder{display:flex;align-items:center;justify-content:center;height:100%;color:#6b7280;font-size:13px}
+input[type=radio]{accent-color:#22c55e}
+.radio-group{display:flex;gap:16px;align-items:center}
+.radio-group label{font-size:13px;color:#9ca3af;cursor:pointer;display:flex;align-items:center;gap:4px}
+.toast{position:fixed;bottom:24px;right:24px;background:#22c55e;color:#0a0a0a;padding:10px 20px;border-radius:8px;font-size:13px;font-weight:600;opacity:0;transform:translateY(10px);transition:all .3s;z-index:9999}
+.toast.show{opacity:1;transform:translateY(0)}
+.toolbar-btn{padding:6px 12px;font-size:12px;border-radius:6px;cursor:pointer;font-weight:600;border:none;background:transparent;color:#9ca3af;border:1px solid #1f2937}
+.toolbar-btn:hover{border-color:#22c55e;color:#22c55e}
+</style>
+</head>
+<body>
+<div style="max-width:100%;padding:20px 24px">
+
+<div class="flex mb-16" style="justify-content:space-between;align-items:center">
+  <h1 style="font-size:20px;font-weight:700;color:#e5e7eb">Responsive Design Checker</h1>
+  <div class="flex">
+    <button class="toolbar-btn" id="exportBtn" style="margin-right:8px">Export HTML</button>
+    <button class="toolbar-btn" id="screenshotBtn" disabled>📷 Screenshot</button>
+  </div>
+</div>
+
+<div class="card mb-12">
+  <div class="radio-group mb-12">
+    <label><input type="radio" name="mode" value="url" checked> URL</label>
+    <label><input type="radio" name="mode" value="html"> Paste HTML</label>
+  </div>
+  <div id="urlInput">
+    <input type="text" id="urlField" placeholder="https://example.com">
+  </div>
+  <div id="htmlInput" style="display:none">
+    <textarea id="htmlField" rows="5" placeholder="Paste your HTML here..."></textarea>
+  </div>
+  <div class="mt-12"><button id="loadBtn">Load Preview</button></div>
+</div>
+
+<div class="card mb-12">
+  <div class="flex flex-wrap gap-16" style="align-items:flex-start">
+    <div style="flex:1;min-width:260px">
+      <span class="label">Panel A — Device Width</span>
+      <div class="flex flex-wrap mb-8">
+        <button class="preset active" data-target="a" data-w="375">iPhone SE</button>
+        <button class="preset" data-target="a" data-w="390">iPhone 12</button>
+        <button class="preset" data-target="a" data-w="768">iPad</button>
+        <button class="preset" data-target="a" data-w="1366">Laptop</button>
+        <button class="preset" data-target="a" data-w="1920">Desktop</button>
+      </div>
+      <div class="slider-row">
+        <input type="range" id="sliderA" min="320" max="2560" value="375">
+        <span class="slider-val" id="sliderAVal">375px</span>
+      </div>
+    </div>
+    <div style="flex:1;min-width:260px">
+      <span class="label">Panel B — Device Width</span>
+      <div class="flex flex-wrap mb-8">
+        <button class="preset" data-target="b" data-w="375">iPhone SE</button>
+        <button class="preset active" data-target="b" data-w="390">iPhone 12</button>
+        <button class="preset" data-target="b" data-w="768">iPad</button>
+        <button class="preset" data-target="b" data-w="1366">Laptop</button>
+        <button class="preset" data-target="b" data-w="1920">Desktop</button>
+      </div>
+      <div class="slider-row">
+        <input type="range" id="sliderB" min="320" max="2560" value="390">
+        <span class="slider-val" id="sliderBVal">390px</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="compare-grid" id="compareGrid">
+  <div class="device-frame" id="frameA">
+    <div class="device-header">
+      <span class="title">Panel A</span>
+      <span class="dims" id="dimsA">375 × 600</span>
+    </div>
+    <div class="device-viewport" id="vpA" style="width:375px;height:600px">
+      <div class="placeholder">Load a URL or paste HTML to preview</div>
+    </div>
+  </div>
+  <div class="device-frame" id="frameB">
+    <div class="device-header">
+      <span class="title">Panel B</span>
+      <span class="dims" id="dimsB">390 × 600</span>
+    </div>
+    <div class="device-viewport" id="vpB" style="width:390px;height:600px">
+      <div class="placeholder">Load a URL or paste HTML to preview</div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+
+let widthA = 375, widthB = 390, vpHeight = 600;
+let loadedSrc = null;
+let currentMode = 'url';
+
+$$('input[name=mode]').forEach(r => r.addEventListener('change', () => {
+  currentMode = r.value;
+  $('#urlInput').style.display = currentMode === 'url' ? '' : 'none';
+  $('#htmlInput').style.display = currentMode === 'html' ? '' : 'none';
+}));
+
+$$('.preset').forEach(btn => btn.addEventListener('click', () => {
+  const target = btn.dataset.target;
+  const w = parseInt(btn.dataset.w);
+  $$(`.preset[data-target="${target}"]`).forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (target === 'a') { widthA = w; $('#sliderA').value = w; $('#sliderAVal').textContent = w + 'px'; }
+  else { widthB = w; $('#sliderB').value = w; $('#sliderBVal').textContent = w + 'px'; }
+  applySizes();
+}));
+
+$('#sliderA').addEventListener('input', e => {
+  widthA = parseInt(e.target.value);
+  $('#sliderAVal').textContent = widthA + 'px';
+  $$('.preset[data-target="a"]').forEach(b => b.classList.remove('active'));
+  applySizes();
+});
+$('#sliderB').addEventListener('input', e => {
+  widthB = parseInt(e.target.value);
+  $('#sliderBVal').textContent = widthB + 'px';
+  $$('.preset[data-target="b"]').forEach(b => b.classList.remove('active'));
+  applySizes();
+});
+
+function applySizes() {
+  const vpA = $('#vpA'), vpB = $('#vpB');
+  vpA.style.width = widthA + 'px'; vpA.style.height = vpHeight + 'px';
+  $('#dimsA').textContent = widthA + ' × ' + vpHeight;
+  vpB.style.width = widthB + 'px'; vpB.style.height = vpHeight + 'px';
+  $('#dimsB').textContent = widthB + ' × ' + vpHeight;
+}
+
+$('#loadBtn').addEventListener('click', loadPreview);
+
+function loadPreview() {
+  if (currentMode === 'url') {
+    let url = $('#urlField').value.trim();
+    if (!url) { showToast('Enter a URL'); return; }
+    if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+    loadedSrc = url;
+  } else {
+    const html = $('#htmlField').value;
+    if (!html.trim()) { showToast('Paste some HTML'); return; }
+    loadedSrc = 'data:text/html;charset=utf-8,' + encodeURIComponent(html);
+  }
+  renderFrames();
+  $('#screenshotBtn').disabled = false;
+}
+
+function renderFrames() {
+  ['A','B'].forEach(id => {
+    const vp = $(`#vp${id}`);
+    vp.innerHTML = '';
+    const iframe = document.createElement('iframe');
+    iframe.src = loadedSrc;
+    iframe.style.width = '100%';
+    iframe.style.height = '100%';
+    iframe.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms');
+    vp.appendChild(iframe);
+  });
+}
+
+$('#screenshotBtn').addEventListener('click', async () => {
+  if (!loadedSrc) return;
+  showToast('Capturing screenshot…');
+
+  const scale = window.devicePixelRatio || 1;
+  const canvases = [];
+
+  for (const id of ['A','B']) {
+    const vp = $(`#vp${id}`);
+    const iframe = vp.querySelector('iframe');
+    if (!iframe) continue;
+
+    const vpRect = vp.getBoundingClientRect();
+    const c = document.createElement('canvas');
+    c.width = vpRect.width * scale;
+    c.height = vpRect.height * scale;
+    const ctx = c.getContext('2d');
+    ctx.scale(scale, scale);
+
+    // Header
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(0, 0, vpRect.width, 36);
+    ctx.fillStyle = '#22c55e';
+    ctx.font = '600 12px system-ui';
+    ctx.fillText(`Panel ${id}: ${id==='A'?widthA:widthB} × ${vpHeight}`, 10, 23);
+
+    try {
+      const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+      if (iframeDoc && iframeDoc.body) {
+        const w = iframeDoc.documentElement.scrollWidth || (id==='A'?widthA:widthB);
+        const h = iframeDoc.documentElement.scrollHeight || vpRect.height;
+        const serializer = new XMLSerializer();
+        const docStr = serializer.serializeToString(iframeDoc.documentElement);
+        const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml">${docStr}</div></foreignObject></svg>`;
+        const img = new Image();
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
+        await new Promise(r => { img.onload = r; img.onerror = r; });
+        ctx.drawImage(img, 0, 36, vpRect.width, vpRect.height - 36);
+      }
+    } catch(e) {
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(0, 36, vpRect.width, vpRect.height - 36);
+      ctx.fillStyle = '#6b7280';
+      ctx.font = '13px system-ui';
+      ctx.fillText('Cross-origin content — use browser screenshot', 10, 60);
+    }
+    canvases.push({ canvas: c, w: vpRect.width, h: vpRect.height });
+  }
+
+  if (!canvases.length) { showToast('Nothing to capture'); return; }
+
+  const gap = 16 * scale;
+  const totalW = canvases.reduce((s,c) => s + c.canvas.width, 0) + gap;
+  const totalH = Math.max(...canvases.map(c => c.canvas.height));
+  const out = document.createElement('canvas');
+  out.width = totalW; out.height = totalH;
+  const fctx = out.getContext('2d');
+  fctx.fillStyle = '#0a0a0a';
+  fctx.fillRect(0, 0, totalW, totalH);
+
+  let x = 0;
+  for (const { canvas } of canvases) {
+    fctx.drawImage(canvas, x, 0);
+    x += canvas.width + gap;
+  }
+
+  const link = document.createElement('a');
+  link.download = `responsive-check-${widthA}x${widthB}.png`;
+  link.href = out.toDataURL('image/png');
+  link.click();
+  showToast('Screenshot saved!');
+});
+
+$('#exportBtn').addEventListener('click', () => {
+  const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+  const blob = new Blob([html], { type: 'text/html' });
+  const link = document.createElement('a');
+  link.download = 'responsive-check.html';
+  link.href = URL.createObjectURL(blob);
+  link.click();
+  showToast('HTML exported!');
+});
+
+function showToast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+applySizes();
+</script>
+</body>
+</html>
